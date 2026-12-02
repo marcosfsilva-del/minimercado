@@ -4,7 +4,10 @@ from sqlalchemy.orm import Session
 
 from app.core.database import Base
 from app.core.models import Product
-from app.core.services.market_service import create_order
+from app.core.services.market_service import (
+    create_order,
+    is_valid_cpf_format,
+)
 
 
 def test_create_order_rejects_empty_items():
@@ -66,3 +69,14 @@ def test_create_order_accepts_cpf_without_punctuation():
         )
 
         assert order.cpf == "12345678900"
+
+
+def test_valid_cpf_format():
+    assert is_valid_cpf_format("123.456.789-00")
+    assert is_valid_cpf_format("12345678900")
+
+
+def test_invalid_cpf_format():
+    assert not is_valid_cpf_format("1234567890")
+    assert not is_valid_cpf_format("123456789000")
+    assert not is_valid_cpf_format("abcdefghijk")
