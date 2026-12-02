@@ -1,7 +1,12 @@
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 
 from app.core.database import session_scope
-from app.core.services.market_service import create_order, list_orders, list_products
+from app.core.services.market_service import (
+    create_order,
+    is_valid_cpf_format,
+    list_orders,
+    list_products,
+)
 
 web_bp = Blueprint("web", __name__)
 
@@ -78,6 +83,12 @@ def checkout():
 
 @web_bp.post("/checkout")
 def finish_checkout():
+    cpf = (request.form.get("cpf") or "").strip()
+
+    if not is_valid_cpf_format(cpf):
+        flash("CPF inválido. Informe um CPF com 11 dígitos, com ou sem pontuação.")
+        return redirect(url_for("web.checkout"))
+
     with session_scope() as db:
         products = list_products(db)
         items = _cart_items(products)
@@ -89,12 +100,12 @@ def finish_checkout():
             db,
             payload,
             request.form.get("customer_name"),
-            request.form.get("cpf"),
+            cpf or None,
         )
         session["cart"] = {}
         flash("Pedido criado com sucesso.")
         return redirect(url_for("web.orders"))
-    
+
 
 @web_bp.get("/orders")
 def orders():
