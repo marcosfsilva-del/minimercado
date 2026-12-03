@@ -86,7 +86,7 @@ def finish_checkout():
     cpf = (request.form.get("cpf") or "").strip()
 
     if not is_valid_cpf_format(cpf):
-        flash("CPF inválido. Informe um CPF com 11 dígitos, com ou sem pontuação.")
+        flash("CPF inválido. Verifique novamente.")
         return redirect(url_for("web.checkout"))
 
     with session_scope() as db:
