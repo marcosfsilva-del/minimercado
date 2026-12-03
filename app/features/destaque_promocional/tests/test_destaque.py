@@ -86,3 +86,17 @@ def test_promocao_desativada_perde_o_destaque(desativar_promocao, client):
     cards = cards_por_nome(client.get("/").text)
 
     assert CLASSE_DESTAQUE not in cards["Arroz Promo"]
+
+
+def test_destaque_aparece_na_pagina_de_promocoes(dados, client):
+    html = client.get("/promocoes").text
+
+    assert html.count('data-promocional="true"') == len(dados.promocionais)
+    assert "Oferta especial" in html
+    assert html.count("card:has(.promo-destaque)") == 1
+
+
+def test_destaque_e_posicionado_antes_do_nome_do_produto(client):
+    html = client.get("/").text
+
+    assert "order: -1" in html

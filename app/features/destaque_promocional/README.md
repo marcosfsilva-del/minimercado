@@ -9,9 +9,15 @@ no catálogo, sem alterar `app/core/*`.
   `product.promotional` é verdadeiro; para os demais produtos devolve string vazia.
 - O `manifest.py` usa dois slots do core:
   - `PRODUCT_CARD`: injeta o selo dentro do card de cada produto promocional;
-  - `PRODUCT_LIST_TOOLBAR`: injeta uma única folha de estilo na página do catálogo.
-- O CSS usa `:has(.promo-destaque)` para reforçar a borda e a sombra do card, e
-  `@media (max-width: 760px)` com `flex-wrap` para não quebrar o layout no mobile.
+  - `PRODUCT_LIST_TOOLBAR`: injeta uma única folha de estilo por página.
+- O CSS usa `:has(.promo-destaque)` para reforçar a borda e a sombra do card,
+  `order: -1` para posicionar o selo **acima do nome do produto** (sem empurrar o
+  botão "Adicionar ao carrinho") e `@media (max-width: 760px)` com `flex-wrap` para
+  não quebrar o layout no mobile.
+- O catálogo (`catalog.html`) e a página de promoções (`filtro-promocoes.html`)
+  renderizam os dois slots, então o destaque aparece nas duas telas. A página de
+  promoções foi ajustada para chamar `slot_renderers("PRODUCT_LIST_TOOLBAR")` e
+  `slot_renderers("PRODUCT_CARD")`.
 
 > O slot `PRODUCT_LIST_TOOLBAR` fica no `<body>`, então o estilo é injetado como
 > bloco `<style>` (funciona em todos os navegadores modernos) em vez de um `<link>`

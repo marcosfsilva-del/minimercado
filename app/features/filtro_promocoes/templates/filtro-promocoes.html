@@ -7,6 +7,9 @@
     <p>Apenas produtos promocionais do catálogo.</p>
   </div>
   <div class="toolbar">
+    {% for slot in slot_renderers("PRODUCT_LIST_TOOLBAR") %}
+      {{ slot.renderer(products=products)|safe }}
+    {% endfor %}
     <a class="button-link" id="voltar-catalogo" href="{{ url_for('web.catalog') }}">
       Voltar ao catálogo
     </a>
@@ -25,6 +28,9 @@
       </div>
       <p class="price">{{ product.price|brl }}</p>
       <p class="muted">Categoria: {{ product.category }} | Estoque: {{ product.stock }}</p>
+      {% for slot in slot_renderers("PRODUCT_CARD") %}
+        {{ slot.renderer(product=product)|safe }}
+      {% endfor %}
       <form method="post" action="{{ url_for('web.add_to_cart', product_id=product.id) }}">
         <button type="submit" {% if product.stock <= 0 %}disabled{% endif %}>Adicionar ao carrinho</button>
       </form>
