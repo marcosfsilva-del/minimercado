@@ -27,3 +27,11 @@ python tasks.py test
 
 Os testes usam um SQLite temporário por teste (`tests/conftest.py`), então não tocam
 no banco de desenvolvimento em `data/`.
+
+## Módulo 05 - Produtos Promocionais
+
+O módulo tem três entregas na mesma branch:
+
+- **#10** (requisito 013) — filtro de promoções (esta feature);
+- **#18** (requisito 014) — destaque visual em `app/features/destaque_promocional`;
+- **#29** (requisito 015) — testes do módulo em `tests/test_promocoes.py`.
