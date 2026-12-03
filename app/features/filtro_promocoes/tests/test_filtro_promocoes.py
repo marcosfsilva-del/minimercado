@@ -13,6 +13,13 @@ def test_pagina_de_promocoes_responde_200(client):
     assert client.get("/promocoes").status_code == 200
 
 
+def test_pagina_de_promocoes_nao_repete_atalho_ver_promocoes(client):
+    response = client.get("/promocoes")
+
+    assert b'id="ver-promocoes"' not in response.data
+    assert b'id="voltar-catalogo"' in response.data
+
+
 def test_apenas_produtos_promocionais_aparecem(dados, client):
     response = client.get("/promocoes")
 
