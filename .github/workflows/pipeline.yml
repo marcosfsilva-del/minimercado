@@ -70,6 +70,9 @@ jobs:
   release:
     needs: build
     runs-on: ubuntu-latest
+    # So publica imagem quando o push vem da branch da entrega.
+    # Depois do merge, inclua 'main' nesta condicao.
+    if: github.ref_name == 'feature/18-destaque-promocional'
     steps:
       - name: Fazer checkout github
         uses: actions/checkout@v4
@@ -104,6 +107,7 @@ jobs:
   deploy:
     needs: release
     runs-on: ubuntu-latest
+    if: github.ref_name == 'feature/18-destaque-promocional'
     steps:
       - name: Deploy no Render
         run: curl --fail --request POST "${{ secrets.DEPLOY_HOOK_URL_JUANBARROS}}"
