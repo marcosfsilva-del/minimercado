@@ -12,6 +12,7 @@ PRODUCTS = [
     ("Detergente", "Detergente neutro 500ml", "Limpeza", 2.19, 70, False),
     ("Refrigerante", "Refrigerante cola 2L", "Bebidas", 8.99, 22, True),
     ("Biscoito", "Biscoito recheado 130g", "Mercearia", 3.49, 45, False),
+    ("Teste Esgotado", "Produto de teste esgotado", "Teste", 1.99, 0, False),
 ]
 
 

@@ -90,6 +90,13 @@ jobs:
     runs-on: ubuntu-latest
     needs: build
 
+    # A análise roda aqui no runner (sonar-scanner CLI); o SonarCloud é só o
+    # servidor que recebe o relatório e calcula o Quality Gate.
+    env:
+      SONAR_SCANNER_VERSION: 8.5.0.16571
+      SONAR_SCANNER_SHA256: 62a200079f5ed38682e59ce5fb507f75b7a3c8dd672cfaf647be15a2406422cd
+      SONAR_HOST_URL: https://sonarcloud.io
+
     steps:
       - name: Baixar código (histórico completo para o Sonar)
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -101,13 +108,27 @@ jobs:
         with:
           name: relatorios-testes
 
-      - name: Análise SonarQube Cloud + Quality Gate
-        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+      - name: Instalar sonar-scanner no runner
+        run: |
+          ZIP="sonar-scanner-cli-${SONAR_SCANNER_VERSION}-linux-x64.zip"
+          curl --fail --silent --show-error --location -o "$RUNNER_TEMP/$ZIP" \
+            "https://binaries.sonarsource.com/Distribution/sonar-scanner-cli/$ZIP"
+          echo "${SONAR_SCANNER_SHA256}  $RUNNER_TEMP/$ZIP" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/$ZIP" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/sonar-scanner-${SONAR_SCANNER_VERSION}-linux-x64/bin" >> "$GITHUB_PATH"
+
+      - name: Análise no runner + Quality Gate (SonarCloud)
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN_LUIS }}
-        with:
-          args: >
-            -Dsonar.qualitygate.wait=true
+        run: |
+          if [ -z "$SONAR_TOKEN" ]; then
+            echo "::error::Secret SONAR_TOKEN_LUIS não configurada no repositório."
+            exit 1
+          fi
+          sonar-scanner --version
+          sonar-scanner \
+            -Dsonar.host.url="$SONAR_HOST_URL" \
+            -Dsonar.qualitygate.wait=true \
             -Dsonar.qualitygate.timeout=300
 
 
