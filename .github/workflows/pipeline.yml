@@ -1,107 +1,184 @@
 name: CI
- 
+
 on:
   push:
- 
+
+permissions:
+  contents: read
+
+env:
+  IMAGE_LOCAL: minimercado:1.0
+
 jobs:
- 
+
   lint:
     name: Lint
     runs-on: ubuntu-latest
- 
+
     steps:
       - name: Baixar código
-        uses: actions/checkout@v4
- 
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
       - name: Configurar Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
- 
+
       - name: Instalar dependências
         run: python -m pip install -r requirements-dev.txt
- 
+
       - name: Lint com Ruff
         run: python -m ruff check .
- 
- 
+
+
   test:
     name: Testes
     runs-on: ubuntu-latest
     needs: lint
- 
+
     steps:
       - name: Baixar código
-        uses: actions/checkout@v4
- 
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
       - name: Configurar Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
- 
+
       - name: Instalar dependências
-        run: python -m pip install -r requirements-dev.txt
- 
-      - name: Testes com Pytest
-        run: python -m pytest -v
- 
- 
+        run: python -m pip install -r requirements-dev.txt pytest-cov
+
+      - name: Testes com Pytest e cobertura
+        run: >
+          python -m pytest -v
+          --cov=app --cov=scripts
+          --cov-report=xml:coverage.xml --cov-report=term
+          --junitxml=test-results.xml
+
+      - name: Guardar relatórios para o SonarQube
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: relatorios-testes
+          path: |
+            coverage.xml
+            test-results.xml
+
+
   build:
     name: Build
     runs-on: ubuntu-latest
     needs: test
- 
+
     steps:
       - name: Baixar código
-        uses: actions/checkout@v4
- 
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
       - name: Configurar Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
- 
+
       - name: Instalar dependências
         run: python -m pip install -r requirements-dev.txt
- 
+
       - name: Build com compileall
         run: python -m compileall -q app scripts
 
-  
+
+  sonarqube:
+    name: SonarQube
+    runs-on: ubuntu-latest
+    needs: build
+
+    steps:
+      - name: Baixar código (histórico completo para o Sonar)
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+
+      - name: Baixar relatórios de testes
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: relatorios-testes
+
+      - name: Análise SonarQube Cloud + Quality Gate
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN_LUIS }}
+        with:
+          args: >
+            -Dsonar.qualitygate.wait=true
+            -Dsonar.qualitygate.timeout=300
+
+
   release:
     name: Release
     runs-on: ubuntu-latest
-    needs: build
- 
+    needs: sonarqube
+
+    env:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME_LUIS }}
+
     steps:
       - name: Baixar código
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
       - name: Gerar imagem docker
-        run: docker build -t minimercado:1.0 .
+        run: docker build -t "$IMAGE_LOCAL" .
 
-      - name: Verificar vulnerabilidades
-        uses: aquasecurity/trivy-action@v0.36.0
+      - name: Gravar commit na imagem (/api/health)
+        run: |
+          printf 'FROM %s\nENV COMMIT_SHA=%s\n' "$IMAGE_LOCAL" "${GITHUB_SHA::7}" \
+            | docker build -t "$IMAGE_LOCAL" -
+
+      - name: Trivy - relatório de vulnerabilidades (HIGH e CRITICAL)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: image
-          image-ref: minimercado:1.0
+          image-ref: ${{ env.IMAGE_LOCAL }}
           severity: "HIGH,CRITICAL"
-          exit-code: '0'
+          format: table
+          exit-code: "0"
 
-      - name: Login no dockerhub
-        uses: docker/login-action@v3
+      - name: Trivy - bloquear CRITICAL com correção disponível
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          username: ${{secrets.DOCKERHUB_USERNAME_LUIS}}
-          password: ${{secrets.DOCKERHUB_TOKEN_LUIS}}
+          scan-type: image
+          image-ref: ${{ env.IMAGE_LOCAL }}
+          severity: "CRITICAL"
+          ignore-unfixed: true
+          format: table
+          exit-code: "1"
+          skip-setup-trivy: true
 
-      - name: Rotular imagem
-        run: docker tag minimercado:1.0 ${{secrets.DOCKERHUB_USERNAME_LUIS}}/minimercado:${GITHUB_SHA::7}
+      - name: Login no Docker Hub
+        uses: docker/login-action@5e57cd118135c172c3672efd75eb46360885c0ef # v3.6.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME_LUIS }}
+          password: ${{ secrets.DOCKERHUB_TOKEN_LUIS }}
 
-      - name: Push to Docker
-        run: docker push ${{secrets.DOCKERHUB_USERNAME_LUIS}}/minimercado:${GITHUB_SHA::7}
+      - name: Identificar imagem (latest e SHA curto)
+        run: |
+          docker tag "$IMAGE_LOCAL" "$DOCKERHUB_USERNAME/minimercado:latest"
+          docker tag "$IMAGE_LOCAL" "$DOCKERHUB_USERNAME/minimercado:${GITHUB_SHA::7}"
+
+      - name: Publicar imagem latest
+        run: docker push "$DOCKERHUB_USERNAME/minimercado:latest"
+
+      - name: Publicar imagem SHA curto
+        run: docker push "$DOCKERHUB_USERNAME/minimercado:${GITHUB_SHA::7}"
+
 
   deploy:
-    needs: release
+    name: Deploy
     runs-on: ubuntu-latest
+    needs: release
+
     steps:
-      - name: Deploy no Render
-        run: curl --request POST "${{ secrets.DEPLOY_HOOK_URL_LUIS}}" --data-urlencode "imgURL=docker.io/${{secrets.DOCKERHUB_USERNAME_LUIS}}/minimercado:${GITHUB_SHA::7}"
+      - name: Solicitar deploy no Render (Deploy Hook)
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL_LUIS }}
+        run: |
+          curl --fail --silent --show-error --request POST "$DEPLOY_HOOK_URL"
+          echo
+          echo "Deploy solicitado ao Render para a imagem latest (commit ${GITHUB_SHA::7})."
