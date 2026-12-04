@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page-title">
+  <div>
+    <h2>Produtos esgotados</h2>
+    <p>Somente produtos sem estoque disponível.</p>
+  </div>
+  <div class="toolbar">
+    <a class="button-link" id="voltar-catalogo" href="{{ url_for('web.catalog') }}">Voltar ao catálogo completo</a>
+  </div>
+</section>
+
+{% if products %}
+<section class="product-grid">
+  {% for product in products %}
+    <article class="card">
+      <div class="card-head">
+        <div>
+          <h3>{{ product.name }}</h3>
+          <p>{{ product.description }}</p>
+        </div>
+        <span class="badge" role="status">Esgotado</span>
+      </div>
+      <p class="price">{{ product.price|brl }}</p>
+      <p class="muted">Categoria: {{ product.category }} | Estoque: {{ product.stock }}</p>
+      <form method="post" action="{{ url_for('web.add_to_cart', product_id=product.id) }}">
+        <button type="submit" disabled>Adicionar ao carrinho</button>
+      </form>
+    </article>
+  {% endfor %}
+</section>
+{% else %}
+<article class="panel">
+  <p id="sem-esgotados" role="status">{{ empty_message }}</p>
+</article>
+{% endif %}
+{% endblock %}
