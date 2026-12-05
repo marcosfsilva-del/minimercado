@@ -40,6 +40,37 @@ jobs:
       - name: Testes com Pytest
         run: python -m pytest -v
 
+  sonarqube:
+    needs: test
+    if: github.ref == 'refs/heads/feature/49-Bloquear-Checkout-Abaixo-Minimo'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar codigo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m pip install pytest-cov
+
+      - name: Gerar cobertura de testes
+        run: python -m pytest --cov=app --cov-report=xml
+
+      - name: SonarQube Scan
+        uses: SonarSource/sonarqube-scan-action@v8.5.1
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: >
+            -Dsonar.python.coverage.reportPaths=coverage.xml
+
   build:
     needs: test
     runs-on: ubuntu-latest
