@@ -1,7 +1,7 @@
 FROM python:3.12-slim AS builder
 
 WORKDIR /app
-COPY requirements-dev.txt requirements.txt ./
+COPY requirements.txt ./
 RUN python -m pip install --upgrade pip && python -m pip install --prefix=/install -r requirements.txt
 
 COPY . .
@@ -9,9 +9,12 @@ RUN python -m compileall -q app scripts tasks.py
 
 FROM python:3.12-slim
 
+ARG COMMIT_SHA=local
+
 WORKDIR /app
 ENV PORT=3000
 ENV DATABASE_URL=sqlite:///data/devops_market.db
+ENV COMMIT_SHA=$COMMIT_SHA
 
 COPY --from=builder /install /usr/local
 COPY . .

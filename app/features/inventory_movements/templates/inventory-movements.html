@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+  .filter-form {
+    align-items: flex-end;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .filter-field {
+    display: grid;
+    gap: 6px;
+    min-width: 240px;
+  }
+
+  .filter-field label {
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .filter-field select {
+    background: #ffffff;
+    border: 1px solid #cdd7c6;
+    border-radius: 6px;
+    min-height: 40px;
+    padding: 8px 10px;
+  }
+
+  .movements-table-wrap {
+    overflow-x: auto;
+  }
+
+  .movements-table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+
+  .movements-table th,
+  .movements-table td {
+    border-bottom: 1px solid #e6ebe2;
+    padding: 12px 10px;
+    text-align: left;
+  }
+
+  .movements-table th {
+    color: #5c695f;
+    font-size: 13px;
+    text-transform: uppercase;
+  }
+
+  .movements-table tr:last-child td {
+    border-bottom: none;
+  }
+
+  .movement-type {
+    background: #eef2ea;
+    border: 1px solid #cdd7c6;
+    border-radius: 6px;
+    color: #244b35;
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 8px;
+  }
+</style>
+
+<section class="page-title">
+  <div>
+    <h2>Movimentações de Estoque</h2>
+    <p>Acompanhe entradas e saídas de estoque e filtre por produto.</p>
+  </div>
+</section>
+
+<section class="stack">
+  <article class="panel">
+    <form class="filter-form" method="get" action="{{ url_for('inventory_movements.page') }}">
+      <div class="filter-field">
+        <label for="product_id">Filtrar por produto</label>
+        <select id="product_id" name="product_id">
+          <option value="">Todos os produtos</option>
+          {% for product in products %}
+            <option
+              value="{{ product.id }}"
+              {% if selected_product_id == product.id %}selected{% endif %}
+            >
+              {{ product.name }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit">Filtrar</button>
+      {% if selected_product_id %}
+        <a class="button-link" href="{{ url_for('inventory_movements.page') }}">Limpar filtro</a>
+      {% endif %}
+    </form>
+  </article>
+
+  {% if not movements %}
+    <article class="panel">
+      {% if selected_product %}
+        Nenhuma movimentação encontrada para o produto <strong>{{ selected_product.name }}</strong>.
+      {% elif selected_product_id %}
+        Nenhuma movimentação encontrada para o produto selecionado.
+      {% else %}
+        Nenhuma movimentação de estoque registrada ainda.
+      {% endif %}
+    </article>
+  {% else %}
+    <article class="panel movements-table-wrap">
+      <table class="movements-table">
+        <thead>
+          <tr>
+            <th>Produto</th>
+            <th>Tipo</th>
+            <th>Quantidade</th>
+            <th>Data/Hora</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for movement in movements %}
+            <tr>
+              <td>{{ movement.product.name }}</td>
+              <td>
+                <span class="movement-type">
+                  {{ movement_type_label(movement.type) }} ({{ movement.type }})
+                </span>
+              </td>
+              <td>{{ movement.quantity }}</td>
+              <td>
+                {% if movement.created_at %}
+                  {{ movement.created_at.strftime("%d/%m/%Y %H:%M:%S") }}
+                {% else %}
+                  -
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </article>
+  {% endif %}
+</section>
+{% endblock %}
