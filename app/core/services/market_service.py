@@ -4,7 +4,6 @@ from sqlalchemy.orm import Session
 
 from app.core.models import InventoryMovement, Order, OrderItem, Product
 
-
 MINIMUM_ORDER_VALUE = 20.00
 
 
@@ -53,12 +52,8 @@ def create_order(
             )
         )
 
-    total = round(total, 2)
-
-    if total < MINIMUM_ORDER_VALUE:
-        raise ValueError(
-            f"Valor mínimo da compra: R$ {MINIMUM_ORDER_VALUE:.2f}."
-        )
+    if round(total, 2) < MINIMUM_ORDER_VALUE:
+        raise ValueError("O valor mínimo da compra é R$ 20,00.")
 
     order = Order(customer_name=customer_name or None, total=total, items=order_items)
     session.add(order)
