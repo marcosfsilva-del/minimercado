@@ -31,3 +31,6 @@ def get_last_purchase_by_name(session: Session, customer_name: str) -> Order | N
 
 def get_last_purchase(session: Session, customer: Customer) -> Order | None:
     return get_last_purchase_by_name(session, customer.name)
+
+def get_order_by_id(session: Session, order_id: int) -> Order | None:
+    return session.get(Order, order_id)
