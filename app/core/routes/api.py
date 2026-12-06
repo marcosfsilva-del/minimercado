@@ -1,3 +1,4 @@
+from app.features.endpoint_readiness.service import check_readiness
 from flask import Blueprint, jsonify, request
 
 from app.core.config import settings
@@ -25,7 +26,13 @@ def health():
 
 @api_bp.get("/ready")
 def ready():
-    return jsonify({"status": "ready"})
+    resultado = check_readiness()
+
+    status_code = (
+        200 if resultado["status"] == "ready" else 503
+    )
+
+    return jsonify(resultado), status_code
 
 
 @api_bp.get("/products")
