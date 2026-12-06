@@ -103,3 +103,14 @@ jobs:
 
       - name: Publicar imagem latest
         run: docker push ${{secrets.DOCKERHUB_USERNAME_1CAIOGODOY}}/minimercado:latest
+
+  deploy:
+    name: Deploy
+    needs: release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Solicitar deploy no Render
+        env:
+          RENDER_DEPLOY_HOOK: ${{secrets.DEPLOY_HOOK_URL_1CAIOGODOY}}
+        run: curl --fail --silent --show-error -X POST -w "\nHTTP %{http_code}\n" "$RENDER_DEPLOY_HOOK"
