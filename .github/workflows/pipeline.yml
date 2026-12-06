@@ -1,3 +1,4 @@
+
 name: CI
 
 on:
@@ -68,6 +69,7 @@ jobs:
         with:
           args: >
             -Dsonar.python.coverage.reportPaths=coverage.xml
+            -Dsonar.qualitygate.wait=true
 
   build:
     needs: test
@@ -88,7 +90,7 @@ jobs:
         run: python -m compileall -q app scripts tasks.py
 
   release:
-    needs: build
+    needs: [build, sonarqube]
     runs-on: ubuntu-latest
     steps:
       - name: Baixar codigo
