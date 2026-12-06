@@ -40,8 +40,26 @@ jobs:
       - name: Testes com Pytest
         run: python -m pytest -v
 
-  sonarqube:
+  build:
     needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependencias
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Build com compileall
+        run: python -m compileall -q app scripts tasks.py
+
+  sonarqube:
+    needs: build
     runs-on: ubuntu-latest
     steps:
       - name: Baixar codigo
@@ -71,26 +89,8 @@ jobs:
             -Dsonar.python.coverage.reportPaths=coverage.xml
             -Dsonar.qualitygate.wait=true
 
-  build:
-    needs: test
-    runs-on: ubuntu-latest
-    steps:
-      - name: Baixar codigo
-        uses: actions/checkout@v4
-
-      - name: Configurar Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Instalar dependencias
-        run: python -m pip install -r requirements-dev.txt
-
-      - name: Build com compileall
-        run: python -m compileall -q app scripts tasks.py
-
   release:
-    needs: [build, sonarqube]
+    needs: sonarqube
     runs-on: ubuntu-latest
     steps:
       - name: Baixar codigo
