@@ -1,0 +1,41 @@
+.last-purchase-form {
+  display: grid;
+  gap: 12px;
+}
+
+.last-purchase-form label {
+  font-weight: 600;
+}
+
+.last-purchase-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.last-purchase-controls select {
+  width: 100%;
+  max-width: 320px;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid #cdd7c6;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #18201c;
+  font: inherit;
+  cursor: pointer;
+}
+
+.last-purchase-controls button {
+  min-height: 42px;
+  align-items: center;
+}
+
+.last-purchase-total {
+  text-align: right;
+}
+
+.last-purchase-total p {
+  margin-bottom: 4px;
+}

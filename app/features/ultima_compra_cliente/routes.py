@@ -12,6 +12,7 @@ bp = Blueprint(
     __name__,
     url_prefix="/ultima-compra-cliente",
     template_folder="templates",
+    static_folder="static",
 )
 
 

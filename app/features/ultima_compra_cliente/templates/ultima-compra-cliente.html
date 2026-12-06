@@ -1,10 +1,79 @@
 {% extends "base.html" %}
 
 {% block content %}
+
+<link rel="stylesheet"
+  href="{{ url_for('ultima_compra_cliente.static', filename='ultima-compra-cliente.css') }}">
+
+
 <section class="page-title">
   <div>
-    <h2>Ultima Compra Cliente</h2>
-    <p>Feature em desenvolvimento.</p>
+    <h2>Última Compra do Cliente</h2>
+    <p>Consulte a última compra registrada para um cliente.</p>
   </div>
 </section>
+
+<section class="stack">
+  {% if customers %}
+  <article class="panel">
+    <form class="last-purchase-form" method="get" action="{{ url_for('ultima_compra_cliente.page') }}">
+
+      <label for="customer">Selecione um cliente:</label>
+
+      <div class="last-purchase-controls">
+        <select id="customer" name="customer" required>
+          <option value="">Selecione...</option>
+
+          {% for customer in customers %}
+            <option value="{{ customer }}"
+              {% if customer == selected_customer %}selected{% endif %}>
+              {{ customer }}
+            </option>
+          {% endfor %}
+        </select>
+
+        <button type="submit">Consultar</button>
+      </div>
+    </form>
+  </article>
+  {% endif %}
+  <article class="panel">
+    {% if not customers %}
+      <p>Nenhum cliente disponível para consulta.</p>
+
+    {% elif not selected_customer %}
+      <p>Selecione um cliente para consultar sua última compra.</p>
+
+    {% elif selected_customer not in customers %}
+      <p>Cliente selecionado não encontrado.</p>
+
+    {% elif last_purchase is none %}
+      <h3>{{ selected_customer }}</h3>
+      <p>Este cliente ainda não possui compras registradas.</p>
+
+    {% else %}
+      <div class="card-head">
+        <div>
+          <h3>{{ last_purchase.customer_name }}</h3>
+
+          <p class="muted">
+            Última compra:
+            {{ last_purchase.created_at.strftime('%d/%m/%Y') }}
+          </p>
+
+          <p class="muted">Pedido #{{ last_purchase.id }}</p>
+        </div>
+
+        <div class="last-purchase-total">
+          <p class="muted">Valor total</p>
+          <p class="price">{{ last_purchase.total | brl }}</p>
+        </div>
+      </div>
+    {% endif %}
+  </article>
+
+
+</section>
+
+
 {% endblock %}
