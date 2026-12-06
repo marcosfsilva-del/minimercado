@@ -97,3 +97,9 @@ jobs:
 
       - name: Push to Docker
         run: docker push ${{secrets.DOCKERHUB_USERNAME_1CAIOGODOY}}/minimercado:1.0
+
+      - name: Identificar imagem latest
+        run: docker tag minimercado:1.0 ${{secrets.DOCKERHUB_USERNAME_1CAIOGODOY}}/minimercado:latest
+
+      - name: Publicar imagem latest
+        run: docker push ${{secrets.DOCKERHUB_USERNAME_1CAIOGODOY}}/minimercado:latest
