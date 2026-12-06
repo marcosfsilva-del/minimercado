@@ -8,6 +8,7 @@ from app.core.models import Customer, Order
 from app.features.ultima_compra_cliente.service import (
     get_last_purchase,
     get_last_purchase_by_name,
+    get_order_by_id,
     list_customer_names,
     status,
 )
@@ -235,3 +236,40 @@ def test_get_last_purchase_returns_most_recent_order():
         assert result is not None
         assert result.id == newer_order.id
         assert result.created_at == newer_order.created_at
+
+
+def test_get_order_by_id_returns_correct_order():
+    with create_test_session() as session:
+        first_order = Order(
+            customer_name="João",
+            total=100.0,
+        )
+
+        second_order = Order(
+            customer_name="Maria",
+            total=200.0,
+        )
+
+        session.add_all([first_order, second_order])
+        session.flush()
+
+        result = get_order_by_id(session, first_order.id)
+
+        assert result is not None
+        assert result.id == first_order.id
+        assert result.customer_name == "João"
+        assert result.total == 100.0
+
+def test_get_order_by_id_returns_none_when_order_does_not_exist():
+    with create_test_session() as session:
+        order = Order(
+            customer_name="João",
+            total=100.0,
+        )
+
+        session.add(order)
+        session.flush()
+
+        result = get_order_by_id(session, order.id + 1)
+
+        assert result is None
