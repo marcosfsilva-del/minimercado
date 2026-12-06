@@ -6,8 +6,6 @@ RUN python -m pip install --upgrade pip && python -m pip install --prefix=/insta
 
 COPY . .
 
-RUN ls -la /app && ls -la /app/tasks.py
-
 RUN python -m compileall -q app scripts tasks.py
 
 FROM python:3.12-slim
@@ -15,7 +13,6 @@ FROM python:3.12-slim
 RUN apt-get update \
     && apt-get upgrade -y \
     && rm -rf /var/lib/apt/lists/*
-    
 WORKDIR /app
 ENV PORT=3000
 ENV DATABASE_URL=sqlite:///data/devops_market.db
@@ -24,8 +21,6 @@ COPY --from=builder /install /usr/local
 COPY . .
 
 RUN mkdir -p data
-
-WORKDIR /app
 
 EXPOSE 3000
 CMD ["sh", "-c", "python tasks.py db-seed && python -m app.core.server"]
