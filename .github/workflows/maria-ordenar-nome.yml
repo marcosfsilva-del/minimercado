@@ -35,12 +35,37 @@ jobs:
           python-version: "3.12"
       - name: Instalar dependências
         run: python -m pip install -r requirements-dev.txt
-      - name: Testes unitários com Pytest
-        run: python -m pytest -v
+      - name: Testes unitários com Pytest (com cobertura)
+        run: |
+          python -m pip install pytest-cov
+          python -m pytest -v --cov=app/features/ordenar_nome --cov-report=xml
+      - name: Guardar relatório de cobertura
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage.xml
+
+  sonarqube:
+    name: SonarQube (Quality Gate)
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Baixar relatório de cobertura
+        uses: actions/download-artifact@v4
+        with:
+          name: coverage
+      - name: Análise SonarQube Cloud e Quality Gate
+        uses: SonarSource/sonarqube-scan-action@v5
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN_MARIAGRAMOSA }}
+          SONAR_HOST_URL: https://sonarcloud.io
 
   build:
     name: Build
-    needs: test
+    needs: sonarqube
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
