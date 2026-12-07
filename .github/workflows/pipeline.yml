@@ -60,16 +60,19 @@ jobs:
           username: ${{secrets.DOCKERHUB_USERNAME_JOAONICOLAU}}
           password: ${{secrets.DOCKERHUB_TOKEN_JOAONICOLAU}}
 
-      - name: Rotular imagem
-        run: docker tag minimercado:1.0 ${{secrets.DOCKERHUB_USERNAME_JOAONICOLAU}}/minimercado:${GITHUB_SHA::7}
+      - name: Rotular imagem (SHA e latest)
+        run: |
+          docker tag minimercado:1.0 ${{secrets.DOCKERHUB_USERNAME_JOAONICOLAU}}/minimercado:${GITHUB_SHA::7}
+          docker tag minimercado:1.0 ${{secrets.DOCKERHUB_USERNAME_JOAONICOLAU}}/minimercado:latest
 
       - name: Push to docker
-        run: docker push ${{secrets.DOCKERHUB_USERNAME_JOAONICOLAU}}/minimercado:${GITHUB_SHA::7}
+        run: |
+          docker push ${{secrets.DOCKERHUB_USERNAME_JOAONICOLAU}}/minimercado:${GITHUB_SHA::7}
+          docker push ${{secrets.DOCKERHUB_USERNAME_JOAONICOLAU}}/minimercado:latest
 
   deploy:
     needs: release
     runs-on: ubuntu-latest
     steps:
       - name: Deploy no Render
-        run: curl --fail --silent --show-error --request POST "${{secrets.DEPLOY_HOOK_URL_JOAONICOLAU}}" --data-urlencode "imgURL=docker.io/${{secrets.DOCKERHUB_USERNAME_JOAONICOLAU}}/minimercado:${GITHUB_SHA::7}"
-
+        run: curl --fail --silent --show-error --request POST "${{secrets.DEPLOY_HOOK_URL_JOAONICOLAU}}" --data-urlencode "imgURL=docker.io/${{secrets.DOCKERHUB_USERNAME_JOAONICOLAU}}/minimercado:latest"
