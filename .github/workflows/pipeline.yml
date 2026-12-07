@@ -121,7 +121,7 @@ jobs:
     steps:
       - name: Acionar Deploy Hook do Render
         env:
-          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL_RADUZINHO914}}
         run: |
           test -n "$RENDER_DEPLOY_HOOK_URL"
 
@@ -131,7 +131,7 @@ jobs:
 
       - name: Health check do Minimercado
         env:
-          RENDER_APP_URL: ${{ vars.RENDER_APP_URL }}
+          RENDER_APP_URL: ${{ vars.RENDER_APP_URL_RADUZINHO914 }}
         run: |
           test -n "$RENDER_APP_URL"
 
