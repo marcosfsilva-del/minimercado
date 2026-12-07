@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  push:
+  
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m ruff check .
+      
+  test:
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pytest --cov=app --cov-report=xml -v
+      - name: Enviar relatório de cobertura para o SonarQube
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage.xml
+          if-no-files-found: error
+          
+  sonarqube:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Baixar relatório de cobertura
+        uses: actions/download-artifact@v4
+        with:
+          name: coverage
+      - name: SonarQube Cloud Scan
+        uses: SonarSource/sonarqube-scan-action@v4
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: https://sonarcloud.io
+          
+  build:
+    needs: sonarqube
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m compileall -q app scripts tasks.py
+      
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construir imagem
+        run: docker build -t minimercado:1.0 .
+      - name: Analisar imagem com Trivy
+        run: >
+          docker run --rm
+          -v /var/run/docker.sock:/var/run/docker.sock
+          aquasec/trivy:latest image
+          --exit-code 1 --severity CRITICAL --ignore-unfixed
+          minimercado:1.0
+      - name: Login no Docker Hub
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME_LUDMILLASOPHIA }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN_LUDMILLASOPHIA }}
+        run: echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+      - name: Identificar imagem latest
+        run: docker tag minimercado:1.0 ${{ secrets.DOCKERHUB_USERNAME_LUDMILLASOPHIA }}/minimercado:latest
+      - name: Publicar imagem latest
+        run: docker push ${{ secrets.DOCKERHUB_USERNAME_LUDMILLASOPHIA }}/minimercado:latest
+        
+  deploy:
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Disparar deploy no Render
+        run: curl -fsSL -X POST "${{ secrets.DEPLOY_HOOK_URL_LUDMILLASOPHIA }}"

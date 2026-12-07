@@ -84,7 +84,17 @@ def finish_checkout():
         payload = [
             {"product_id": item["product"].id, "quantity": item["quantity"]} for item in items
         ]
-        create_order(db, payload, request.form.get("customer_name"))
+        try:
+            create_order(
+                db,
+                payload,
+                request.form.get("customer_name"),
+                delivery_method=request.form.get("delivery_method", "retirada"),
+                delivery_address=request.form.get("delivery_address"),
+            )
+        except ValueError as error:
+            flash(str(error))
+            return redirect(url_for("web.checkout"))
 
     session["cart"] = {}
     flash("Pedido criado com sucesso.")
@@ -95,4 +105,4 @@ def finish_checkout():
 def orders():
     with session_scope() as db:
         order_list = list_orders(db)
-    return render_template("orders.html", orders=order_list)
+    return render_template("orders.html", orders=order_list) 

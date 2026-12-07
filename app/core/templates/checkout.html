@@ -10,9 +10,24 @@
 
 <article class="panel narrow">
   <form method="post" action="{{ url_for('web.finish_checkout') }}" class="stack">
-    <label>
+    <label> 
       Nome do cliente
       <input type="text" name="customer_name" placeholder="Opcional">
+    </label>     
+    <fieldset>
+      <legend>Forma de recebimento</legend>
+      <label>
+        <input type="radio" name="delivery_method" value="retirada" checked>
+        Retirada
+      </label>
+      <label>
+        <input type="radio" name="delivery_method" value="entrega">
+        Entrega
+      </label>
+    </fieldset>
+    <label>
+      Endereço de entrega
+      <input type="text" name="delivery_address" placeholder="Obrigatório apenas para entrega">
     </label>
     <div class="summary-line">
       <span>Itens</span>
