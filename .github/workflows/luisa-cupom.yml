@@ -62,11 +62,15 @@ jobs:
           username: luisacarvalho06
           password: ${{ secrets.DOCKERHUB_TOKEN_LUISACARVALHO06 }}
 
-      - name: Rotular Imagem
-        run: docker tag minimercado:1.0 luisacarvalho06/minimercado:1.0
+      - name: Rotular Imagens
+        run: |
+          docker tag minimercado:1.0 luisacarvalho06/minimercado:1.0
+          docker tag minimercado:1.0 luisacarvalho06/minimercado:latest
 
       - name: Push to Docker Hub
-        run: docker push luisacarvalho06/minimercado:1.0
+        run: |
+          docker push luisacarvalho06/minimercado:1.0
+          docker push luisacarvalho06/minimercado:latest
   
   deploy:
     needs: release
