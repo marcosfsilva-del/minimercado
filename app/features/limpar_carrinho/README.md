@@ -1,15 +1,15 @@
-# 025 - Botao Limpar Carrinho
+# 025/026/027 - Botao Limpar Carrinho com Confirmacao e Testes
 
-Adiciona um botao "Limpar Carrinho" na pagina do carrinho (`/cart`), que remove
-todos os itens do carrinho da sessao do usuario em uma unica acao.
+Implementa o fluxo completo de limpeza do carrinho (`/cart`):
 
-## Como funciona
-
-- O botao e injetado no slot `CART_SUMMARY` do template `cart.html` (core),
-  via `SlotContribution` declarado em `manifest.py`.
-- O botao envia um `POST` para `/limpar-carrinho/executar`.
-- A rota chama `CarrinhoCleanerService.limpar()`, que esvazia
-  `session["cart"]` (o mesmo dicionario usado por `app/core/routes/web.py`).
-- O usuario e redirecionado de volta para `/cart` (padrao Post-Redirect-Get).
+- **#65 (Req. 025 - Botao Limpar Carrinho)**: exibe o botao "Limpar Carrinho" no slot
+  `CART_SUMMARY` quando ha itens no carrinho e exibe a mensagem de carrinho vazio apos
+  a remocao.
+- **#66 (Req. 026 - Confirmacao Para Limpar Carrinho)**: redireciona para a tela
+  `/limpar-carrinho/confirmar` com opcoes de **Confirmar limpeza** (`POST
+  /limpar-carrinho/executar`) e **Cancelar** (`POST /limpar-carrinho/cancelar`,
+  mantendo os itens).
+- **#67 (Req. 027 - Testes De Limpeza Do Carrinho)**: cobre exibicao condicional do
+  botao, fluxo de cancelamento e limpeza confirmada.
 
 Nenhum arquivo de `app/core` foi alterado.

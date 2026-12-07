@@ -1,30 +1,43 @@
-from flask import Blueprint, redirect, url_for
+from flask import Blueprint, flash, redirect, render_template, session, url_for
 
-from app.features.limpar_carrinho.service import executar_limpeza
+from app.features.limpar_carrinho.service import contar_itens_carrinho, executar_limpeza
 
-bp = Blueprint("feature_025", __name__, url_prefix="/limpar-carrinho", template_folder="templates")
+bp = Blueprint(
+    "feature_025",
+    __name__,
+    url_prefix="/limpar-carrinho",
+    template_folder="templates",
+)
+
+
+@bp.get("/confirmar")
+def confirmar_limpeza():
+    """Exibe a tela de confirmacao antes de esvaziar o carrinho (#66)."""
+    if not session.get("cart"):
+        return redirect(url_for("web.cart"))
+    return render_template("confirmar_limpeza.html", total_itens=contar_itens_carrinho())
 
 
 @bp.post("/executar")
 def limpar_carrinho_action():
-    """Rota POST disparada quando o usuario clica no botao 'Limpar Carrinho'."""
-    executar_limpeza()
+    """Remove todos os itens do carrinho apos confirmacao (#65, #66)."""
+    if executar_limpeza():
+        flash("Carrinho limpo com sucesso.")
+    return redirect(url_for("web.cart"))
 
-    # Redireciona o usuario de volta para a pagina do carrinho (padrao POST-Redirect-GET)
+
+@bp.post("/cancelar")
+def cancelar_limpeza_action():
+    """Cancela a limpeza e preserva os itens atuais no carrinho (#66)."""
+    flash("Limpeza do carrinho cancelada.")
     return redirect(url_for("web.cart"))
 
 
 def render_botao_limpar(**_contexto) -> str:
-    """Renderiza o botao 'Limpar Carrinho' exibido no resumo do carrinho.
-
-    Esta funcao e registrada como SlotContribution do slot CART_SUMMARY
-    (ver manifest.py) e por isso e chamada pelo core com os kwargs
-    `items` e `total` (veja app/core/templates/cart.html). Eles nao sao
-    usados aqui, mas precisam ser aceitos para nao quebrar a chamada.
-    """
-    action_url = url_for("feature_025.limpar_carrinho_action")
+    """Renderiza o botao 'Limpar Carrinho' no slot CART_SUMMARY (#65)."""
+    confirmar_url = url_for("feature_025.confirmar_limpeza")
     return (
-        '<form method="post" action="' + action_url + '">'
+        '<form method="get" action="' + confirmar_url + '">'
         '<button type="submit" class="secondary full">Limpar Carrinho</button>'
         "</form>"
     )

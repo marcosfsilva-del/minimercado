@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page-title">
+  <div>
+    <h2>Confirmar limpeza do carrinho</h2>
+    <p>Revise antes de remover todos os produtos selecionados.</p>
+  </div>
+</section>
+
+<article class="panel narrow">
+  <p>
+    Tem certeza de que deseja remover todos os
+    <strong>{{ total_itens }}</strong> item(ns) do seu carrinho?
+  </p>
+  <div class="toolbar">
+    <form method="post" action="{{ url_for('feature_025.limpar_carrinho_action') }}">
+      <button type="submit" class="secondary">Confirmar limpeza</button>
+    </form>
+    <form method="post" action="{{ url_for('feature_025.cancelar_limpeza_action') }}">
+      <button type="submit">Cancelar</button>
+    </form>
+  </div>
+</article>
+{% endblock %}
