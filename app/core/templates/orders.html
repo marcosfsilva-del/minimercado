@@ -19,6 +19,7 @@
         <div>
           <h3>Pedido #{{ order.id }}</h3>
           <p class="muted">{{ order.customer_name or "Cliente não informado" }}</p>
+          <p class="muted">Forma de recebimento: {{ "Entrega" if order.delivery_method == "entrega" else "Retirada" }}{% if order.delivery_address %} — {{ order.delivery_address }}{% endif %}</p>
         </div>
         <p class="price">{{ order.total|brl }}</p>
       </div>
