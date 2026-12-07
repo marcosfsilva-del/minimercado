@@ -1,5 +1,5 @@
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.core.models import InventoryMovement, Order, OrderItem, Product
 
@@ -11,9 +11,16 @@ def list_products(session: Session) -> list[Product]:
 
 
 def list_orders(session: Session) -> list[Order]:
-    return list(session.scalars(select(Order).order_by(Order.created_at.desc())))
+    # Eager load: a rota /orders renderiza o template DEPOIS que o session_scope() fecha a sessão. Sem isso, order.items (e item.product) tentam lazy load sem sessão e dão DetachedInstanceError -> Internal Server Error na tela Pedidos.
+    return list(
+        session.scalars(
+            select(Order)
+            .options(selectinload(Order.items).selectinload(OrderItem.product))
+            .order_by(Order.created_at.desc())
+        )
+    )
 
-
+ 
 def create_order(
     session: Session,
     items: list[dict[str, int]],
