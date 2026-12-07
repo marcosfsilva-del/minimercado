@@ -106,8 +106,8 @@ def test_catalog_renders_search_toolbar():
     assert "product-grid" in html
 
 
-def test_product_search_routes_filter_by_name_and_description(monkeypatch):
-    sample_products = [
+def _sample_products():
+    return [
         SimpleNamespace(
             id=1,
             name="Arroz Branco",
@@ -127,6 +127,10 @@ def test_product_search_routes_filter_by_name_and_description(monkeypatch):
             promotional=True,
         ),
     ]
+
+
+def test_product_search_routes_filter_by_name_and_description(monkeypatch):
+    sample_products = _sample_products()
     monkeypatch.setattr(
         "app.features.product_search.routes.list_products", lambda _db: sample_products
     )
@@ -147,3 +151,45 @@ def test_product_search_routes_filter_by_name_and_description(monkeypatch):
     page_html = page_by_desc.data.decode("utf-8")
     assert "Arroz Branco" in page_html
     assert "Achocolatado" not in page_html
+
+
+def test_product_search_routes_empty_query_returns_all(monkeypatch):
+    sample_products = _sample_products()
+    monkeypatch.setattr(
+        "app.features.product_search.routes.list_products", lambda _db: sample_products
+    )
+
+    app = create_app()
+    client = app.test_client()
+
+    api_status = client.get("/product-search/api")
+    assert api_status.status_code == 200
+    assert api_status.get_json() == {"feature": "product-search", "status": "ok"}
+
+    api_empty = client.get("/product-search/api?q=")
+    assert api_empty.status_code == 200
+    assert [item["name"] for item in api_empty.get_json()] == ["Arroz Branco", "Achocolatado"]
+
+    page_empty = client.get("/product-search?q=   ")
+    assert page_empty.status_code == 200
+    page_html = page_empty.data.decode("utf-8")
+    assert "Arroz Branco" in page_html
+    assert "Achocolatado" in page_html
+
+
+def test_product_search_routes_no_matches(monkeypatch):
+    sample_products = _sample_products()
+    monkeypatch.setattr(
+        "app.features.product_search.routes.list_products", lambda _db: sample_products
+    )
+
+    app = create_app()
+    client = app.test_client()
+
+    api_unmatched = client.get("/product-search/api?q=inexistente")
+    assert api_unmatched.status_code == 200
+    assert api_unmatched.get_json() == []
+
+    page_unmatched = client.get("/product-search?q=inexistente")
+    assert page_unmatched.status_code == 200
+    assert "Nenhum produto encontrado." in page_unmatched.data.decode("utf-8")

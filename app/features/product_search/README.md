@@ -16,3 +16,11 @@ Critérios atendidos:
 - A busca encontra produtos pelo nome;
 - A busca encontra produtos pela descrição;
 - A busca não diferencia maiúsculas e minúsculas.
+
+## Requisito 003 - Testes Da Pesquisa
+
+Critérios atendidos:
+- Existe teste para busca por nome;
+- Existe teste para busca por descrição;
+- Existe teste para busca vazia;
+- `python3 tasks.py test` passa.
