@@ -1,6 +1,5 @@
 
 import pytest
-
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.app_factory import create_app

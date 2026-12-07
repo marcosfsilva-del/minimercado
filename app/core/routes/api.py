@@ -1,4 +1,3 @@
-from app.features.endpoint_readiness.service import check_readiness
 from flask import Blueprint, jsonify, request
 
 from app.core.config import settings
@@ -10,6 +9,7 @@ from app.core.services.market_service import (
     order_to_dict,
     product_to_dict,
 )
+from app.features.endpoint_readiness.service import check_readiness
 
 api_bp = Blueprint("api", __name__, url_prefix="/api")
 
