@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.models import InventoryMovement, Order, OrderItem, Product
@@ -25,6 +25,18 @@ def filter_products_by_price(
 
 def list_orders(session: Session) -> list[Order]:
     return list(session.scalars(select(Order).order_by(Order.created_at.desc())))
+
+
+def orders_summary(session: Session) -> dict[str, float | int]:
+    total_orders, total_revenue = session.execute(
+        select(func.count(Order.id), func.coalesce(func.sum(Order.total), 0.0))
+    ).one()
+    average_ticket = round(total_revenue / total_orders, 2) if total_orders else 0.0
+    return {
+        "totalOrders": total_orders,
+        "totalRevenue": round(total_revenue, 2),
+        "averageTicket": average_ticket,
+    }
 
 
 def create_order(

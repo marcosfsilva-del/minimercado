@@ -7,6 +7,7 @@ from app.core.services.market_service import (
     list_orders,
     list_products,
     order_to_dict,
+    orders_summary,
     product_to_dict,
 )
 
@@ -40,6 +41,12 @@ def products():
 def orders():
     with session_scope() as db:
         return jsonify([order_to_dict(order) for order in list_orders(db)])
+
+
+@api_bp.get("/orders/summary")
+def orders_summary_api():
+    with session_scope() as db:
+        return jsonify(orders_summary(db))
 
 
 @api_bp.post("/orders")
