@@ -51,7 +51,7 @@ jobs:
       - name: Testes com Pytest e cobertura
         run: >
           python -m pytest -v
-          --cov=app --cov=scripts
+          --cov
           --cov-report=xml:coverage.xml --cov-report=term
           --junitxml=test-results.xml
 

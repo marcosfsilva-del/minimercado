@@ -21,3 +21,10 @@ select = ["E", "F", "I", "B", "UP"]
 testpaths = ["tests", "app/features"]
 pythonpath = ["."]
 addopts = "-p no:asyncio"
+
+[tool.coverage.run]
+# Uma única origem (a raiz) e caminhos relativos no coverage.xml,
+# para o SonarQube não confundir app/__init__.py com scripts/__init__.py.
+source = ["."]
+include = ["app/*", "scripts/*"]
+relative_files = true
