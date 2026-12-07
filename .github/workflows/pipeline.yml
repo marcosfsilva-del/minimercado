@@ -73,4 +73,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Deploy no Render
-        run: curl --request POST "${{ secrets.DEPLOY_HOOK_URL_GABRIELGLCA}}" --data-urlencode "imgURL=docker.io/${{secrets.DOCKERHUB_USERNAME_GABRIELGLCA}}/devops-market:${GITHUB_SHA::7}"
+        run: curl -fsS "${{ secrets.DEPLOY_HOOK_URL_GABRIELGLCA }}&imgURL=docker.io%2F${{ secrets.DOCKERHUB_USERNAME_GABRIELGLCA }}%2Fdevops-market%3A${GITHUB_SHA::7}"
