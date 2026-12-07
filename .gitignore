@@ -10,3 +10,8 @@ build/
 data/*.db
 data/*.sqlite
 data/*.sqlite3
+
+# Coverage and SonarQube
+.coverage
+coverage.xml
+.scannerwork/

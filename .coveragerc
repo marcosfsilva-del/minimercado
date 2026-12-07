@@ -1,0 +1,5 @@
+[run]
+relative_files = True
+branch = True
+source = app/features/ultima_compra_cliente
+omit = */tests/*
