@@ -20,6 +20,15 @@ ENV DATABASE_URL=sqlite:///data/devops_market.db
 COPY --from=builder /install /usr/local
 COPY . .
 
+# pip/setuptools nao sao necessarios em execucao (as dependencias ja foram instaladas no
+# builder) e embutem bibliotecas (msgpack, urllib3...) com CVEs; remove da imagem final.
+RUN (python -m pip uninstall -y pip setuptools wheel || true) \
+    && rm -rf /usr/local/lib/python3.14/site-packages/pip* \
+              /usr/local/lib/python3.14/site-packages/setuptools* \
+              /usr/local/lib/python3.14/site-packages/pkg_resources \
+              /usr/local/lib/python3.14/ensurepip/_bundled \
+              /usr/local/bin/pip*
+
 RUN mkdir -p data
 
 EXPOSE 3000
