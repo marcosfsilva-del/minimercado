@@ -1,3 +1,4 @@
+
 name: Pipeline Cupom - Luisa
 
 on:
@@ -38,8 +39,30 @@ jobs:
       - run: python -m pip install -r requirements-dev.txt
       - run: python tasks.py build
 
-  release:
+  sonarqube:
+    name: SonarQube Analysis
     needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Cache SonarQube packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.sonar/cache
+          key: ${{ runner.os }}-sonar
+          restore-keys: ${{ runner.os }}-sonar
+
+      - name: Análise SonarQube
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+  release:
+    needs: sonarqube
     runs-on: ubuntu-latest
     steps:
       - name: Fazer checkout github
@@ -71,12 +94,10 @@ jobs:
         run: |
           docker push luisacarvalho06/minimercado:1.0
           docker push luisacarvalho06/minimercado:latest
-  
+
   deploy:
     needs: release
     runs-on: ubuntu-latest
     steps:
       - name: Deploy no Render
-        run: curl --request POST "${{ secrets.DEPLOY_HOOK_URL_LUISA}}"
-
-  
+        run: curl --request POST "${{ secrets.DEPLOY_HOOK_URL_LUISA }}"
