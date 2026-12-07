@@ -1,6 +1,6 @@
 # Product Search
 
-Feature que adiciona campo de busca por nome de produtos no catálogo.
+Feature que adiciona campo de busca por nome e descrição de produtos no catálogo.
 
 ## Requisito 001 - Campo De Busca No Catálogo
 
@@ -9,3 +9,10 @@ Critérios atendidos:
 - Produtos cujo nome contém o termo continuam visíveis;
 - Produtos que não correspondem ao termo ficam ocultos;
 - Busca vazia mostra todos os produtos.
+
+## Requisito 002 - Busca Por Descrição
+
+Critérios atendidos:
+- A busca encontra produtos pelo nome;
+- A busca encontra produtos pela descrição;
+- A busca não diferencia maiúsculas e minúsculas.
