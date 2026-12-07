@@ -123,8 +123,9 @@ jobs:
 
           trap 'docker logs minimercado-smoke; docker rm -f minimercado-smoke' EXIT
 
-          curl --fail --show-error --retry 15 --retry-connrefused --retry-delay 2 http://localhost:3000/api/health
-          curl --fail --show-error http://localhost:3000/ultima-compra-cliente
+          curl --fail --show-error --retry 15 --retry-all-errors --retry-delay 2 --connect-timeout 3 --max-time 10 http://127.0.0.1:3000/api/health
+
+          curl --fail --show-error http://127.0.0.1:3000/ultima-compra-cliente
 
       - name: Login no dockerhub
         uses: docker/login-action@v3
