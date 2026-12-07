@@ -65,3 +65,6 @@ Não altere `app/core/*` para implementar uma feature comum. O aluno deve trabal
 ## CI
 
 Este esqueleto não entrega workflow pronto. Cada aluno cria sua própria pipeline na branch, em `.github/workflows/<nome-do-aluno-ou-feature>.yml`, usando os comandos base acima.
+
+## Render
+URL: https://minimercado-1-0-q01z.onrender.com
