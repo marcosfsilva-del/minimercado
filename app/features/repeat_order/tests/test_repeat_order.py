@@ -96,3 +96,64 @@ def test_orders_page_shows_repeat_button(db, monkeypatch):
 
     assert f'action="/repeat-order/{order.id}"' in html
     assert ">Repetir<" in html
+
+
+def _client(db, monkeypatch):
+    from contextlib import contextmanager
+
+    from app.core import create_app
+
+    @contextmanager
+    def fake_scope():
+        yield db
+
+    monkeypatch.setattr("app.features.repeat_order.routes.session_scope", fake_scope)
+    return create_app().test_client()
+
+
+def test_repeat_order_out_of_stock_item_does_not_break_and_keeps_available(db):
+    order = _order(db)
+    db.get(Product, 2).stock = 0  # Feijão esgotado
+    cart: dict[str, int] = {}
+
+    result = repeat_order(db, order.id, cart)
+
+    assert cart == {"1": 3}  # Arroz continua no carrinho
+    assert result["unavailable"] == ["Feijão"]
+    assert result["added"] == ["Arroz"]
+
+
+def test_repeat_route_warns_user_which_item_is_out_of_stock(db, monkeypatch):
+    order = _order(db)
+    db.get(Product, 2).stock = 0
+    client = _client(db, monkeypatch)
+
+    response = client.post(f"/repeat-order/{order.id}", follow_redirects=True)
+
+    html = response.get_data(as_text=True)
+    assert response.status_code == 200
+    assert "Sem estoque, não adicionados ao carrinho: Feijão." in html
+    with client.session_transaction() as sess:
+        assert sess["cart"] == {"1": 3}
+
+
+def test_repeat_route_warns_when_no_item_is_available(db, monkeypatch):
+    order = _order(db)
+    db.get(Product, 1).stock = 0
+    db.get(Product, 2).stock = 0
+    client = _client(db, monkeypatch)
+
+    response = client.post(f"/repeat-order/{order.id}", follow_redirects=True)
+
+    assert response.status_code == 200
+    assert "Nenhum item do pedido está disponível no momento." in response.get_data(as_text=True)
+    with client.session_transaction() as sess:
+        assert sess["cart"] == {}
+
+
+def test_build_messages_all_available():
+    from app.features.repeat_order.routes import build_messages
+
+    result = {"added": ["Arroz"], "adjusted": [], "unavailable": []}
+
+    assert build_messages(result) == ["Itens do pedido adicionados ao carrinho."]

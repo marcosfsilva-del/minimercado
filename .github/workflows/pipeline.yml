@@ -1,9 +1,9 @@
-name: Pipeline Repetir Compra - Gabriel
+﻿name: Pipeline Repetir Compra - Gabriel
 
 on:
   push:
     branches:
-      - "feature/73-Botao-Repetir-Compra"
+      - "feature/**"
 
 jobs:
   lint:
@@ -44,11 +44,11 @@ jobs:
     steps:
       - name: Fazer checkout github
         uses: actions/checkout@v4
-        
-      - name: Gerar imagem docker 
+
+      - name: Gerar imagem docker
         run: docker build -t minimercado:1.0 .
-        
-      - name: Verificar Vulnerabiliades 
+
+      - name: Verificar Vulnerabiliades
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: image
@@ -60,17 +60,23 @@ jobs:
         uses: docker/login-action@v3
         with:
           username: ${{secrets.DOCKERHUB_USERNAME_GABRIELGLCA}}
-          password: ${{secrets.DOCKERHUB_TOKEN_GABRIELGLCA}}    
+          password: ${{secrets.DOCKERHUB_TOKEN_GABRIELGLCA}}
 
-      - name: Rotular Imagem 
+      - name: Rotular imagem com SHA
         run: docker tag minimercado:1.0 ${{secrets.DOCKERHUB_USERNAME_GABRIELGLCA}}/devops-market:${GITHUB_SHA::7}
-          
-      - name: Push to Docker
-        run: docker push ${{secrets.DOCKERHUB_USERNAME_GABRIELGLCA}}/devops-market:${GITHUB_SHA::7}  
+
+      - name: Identificar imagem latest
+        run: docker tag minimercado:1.0 ${{secrets.DOCKERHUB_USERNAME_GABRIELGLCA}}/devops-market:latest
+
+      - name: Push da tag SHA
+        run: docker push ${{secrets.DOCKERHUB_USERNAME_GABRIELGLCA}}/devops-market:${GITHUB_SHA::7}
+
+      - name: Publicar imagem latest
+        run: docker push ${{secrets.DOCKERHUB_USERNAME_GABRIELGLCA}}/devops-market:latest
 
   deploy:
     needs: release
     runs-on: ubuntu-latest
     steps:
       - name: Deploy no Render
-        run: curl -fsS "${{ secrets.DEPLOY_HOOK_URL_GABRIELGLCA }}&imgURL=docker.io%2F${{ secrets.DOCKERHUB_USERNAME_GABRIELGLCA }}%2Fdevops-market%3A${GITHUB_SHA::7}"
+        run: curl -fsS "${{ secrets.DEPLOY_HOOK_URL_GABRIELGLCA }}"
