@@ -1,10 +1,11 @@
+
 {% extends "base.html" %}
 
 {% block content %}
 <section class="page-title">
   <div>
     <h2>Checkout</h2>
-    <p>Compra simulada com persistencia do pedido.</p>
+    <p>Compra simulada com persistência do pedido.</p>
   </div>
 </section>
 
@@ -14,17 +15,33 @@
       Nome do cliente
       <input type="text" name="customer_name" placeholder="Opcional">
     </label>
+
     <div class="summary-line">
       <span>Itens</span>
       <strong>{{ items|length }}</strong>
     </div>
+
+    <div class="summary-line">
+      <span>Subtotal</span>
+      <strong>{{ subtotal|brl }}</strong>
+    </div>
+
+    {% if discount > 0 %}
+      <div class="summary-line">
+        <span>Desconto{% if coupon_code %} ({{ coupon_code }}){% endif %}</span>
+        <strong>- {{ discount|brl }}</strong>
+      </div>
+    {% endif %}
+
     <div class="summary-line">
       <span>Total</span>
       <strong>{{ total|brl }}</strong>
     </div>
+
     {% for slot in slot_renderers("CHECKOUT_FORM") %}
       {{ slot.renderer(items=items, total=total)|safe }}
     {% endfor %}
+
     <button type="submit" {% if not items %}disabled{% endif %}>Gerar pedido</button>
   </form>
 </article>

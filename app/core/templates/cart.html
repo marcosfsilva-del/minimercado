@@ -1,6 +1,4 @@
-{% extends "base.html" %}
-
-{% block content %}
+{% extends "base.html" %} {% block content %}
 <section class="page-title">
   <div>
     <h2>Carrinho</h2>
@@ -9,42 +7,73 @@
 </section>
 
 {% if not items %}
-  <article class="panel">
-    <p>Seu carrinho está vazio.</p>
-    <a class="button-link" href="{{ url_for('web.catalog') }}">Ver catálogo</a>
-  </article>
+<article class="panel">
+  <p>Seu carrinho está vazio.</p>
+  <a class="button-link" href="{{ url_for('web.catalog') }}">Ver catálogo</a>
+</article>
 {% else %}
-  <section class="cart-layout">
-    <div class="stack">
-      {% for item in items %}
-        <article class="cart-item">
-          <div>
-            <h3>{{ item.product.name }}</h3>
-            <p class="muted">{{ item.product.price|brl }} cada</p>
-            {% for slot in slot_renderers("CART_ITEM") %}
-              {{ slot.renderer(item=item)|safe }}
-            {% endfor %}
-          </div>
-          <div class="quantity-row">
-            <form method="post" action="{{ url_for('web.update_cart', product_id=item.product.id) }}">
-              <input type="number" name="quantity" min="1" max="{{ item.product.stock }}" value="{{ item.quantity }}">
-              <button type="submit">Atualizar</button>
-            </form>
-            <form method="post" action="{{ url_for('web.remove_from_cart', product_id=item.product.id) }}">
-              <button class="secondary" type="submit">Remover</button>
-            </form>
-          </div>
-        </article>
-      {% endfor %}
+<section class="cart-layout">
+  <div class="stack">
+    {% for item in items %}
+    <article class="cart-item">
+      <div>
+        <h3>{{ item.product.name }}</h3>
+        <p class="muted">{{ item.product.price|brl }} cada</p>
+        {% for slot in slot_renderers("CART_ITEM") %} {{
+        slot.renderer(item=item)|safe }} {% endfor %}
+      </div>
+      <div class="quantity-row">
+        <form
+          method="post"
+          action="{{ url_for('web.update_cart', product_id=item.product.id) }}"
+        >
+          <input
+            type="number"
+            name="quantity"
+            min="1"
+            max="{{ item.product.stock }}"
+            value="{{ item.quantity }}"
+          />
+          <button type="submit">Atualizar</button>
+        </form>
+        <form
+          method="post"
+          action="{{ url_for('web.remove_from_cart', product_id=item.product.id) }}"
+        >
+          <button class="secondary" type="submit">Remover</button>
+        </form>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+
+  <aside class="summary">
+    <h3>Resumo</h3>
+
+    <div class="summary-line">
+      <span>Subtotal</span>
+      <strong>{{ subtotal|brl }}</strong>
     </div>
-    <aside class="summary">
-      <h3>Resumo</h3>
-      <p class="total">{{ total|brl }}</p>
-      {% for slot in slot_renderers("CART_SUMMARY") %}
-        {{ slot.renderer(items=items, total=total)|safe }}
-      {% endfor %}
-      <a class="button-link full" href="{{ url_for('web.checkout') }}">Finalizar compra</a>
-    </aside>
-  </section>
-{% endif %}
-{% endblock %}
+
+    {% if discount > 0 %}
+    <div class="summary-line">
+      <span>Desconto</span>
+      <strong>- {{ discount|brl }}</strong>
+    </div>
+    {% endif %}
+
+    <div class="summary-line">
+      <span>Total</span>
+      <strong class="total">{{ total|brl }}</strong>
+    </div>
+
+    {% for slot in slot_renderers("CART_SUMMARY") %} {{
+    slot.renderer(items=items, total=subtotal, coupon_code=coupon_code)|safe }}
+    {% endfor %}
+
+    <a class="button-link full" href="{{ url_for('web.checkout') }}"
+      >Finalizar compra</a
+    >
+  </aside>
+</section>
+{% endif %} {% endblock %}

@@ -8,14 +8,28 @@ def list_products(session: Session) -> list[Product]:
     return list(session.scalars(select(Product).order_by(Product.name)))
 
 
+
 def list_orders(session: Session) -> list[Order]:
-    return list(session.scalars(select(Order).order_by(Order.created_at.desc())))
+    from sqlalchemy.orm import selectinload
+
+    statement = (
+        select(Order)
+        .options(
+            selectinload(Order.items).selectinload(OrderItem.product)
+        )
+        .order_by(Order.created_at.desc())
+    )
+
+    return list(session.scalars(statement).unique())
+
+
 
 
 def create_order(
     session: Session,
     items: list[dict[str, int]],
     customer_name: str | None = None,
+    discount: float = 0.0,
 ) -> Order:
     if not items:
         raise ValueError("Pedido precisa ter pelo menos um item.")
@@ -40,6 +54,7 @@ def create_order(
 
         subtotal = product.price * quantity
         total += subtotal
+
         order_items.append(
             OrderItem(
                 product_id=product.id,
@@ -49,18 +64,32 @@ def create_order(
             )
         )
 
-    order = Order(customer_name=customer_name or None, total=total, items=order_items)
+    if discount < 0 or discount > total:
+        raise ValueError("Desconto inválido para o valor do pedido.")
+
+    final_total = round(total - discount, 2)
+
+    order = Order(
+        customer_name=customer_name or None,
+        total=final_total,
+        items=order_items,
+    )
     session.add(order)
 
     for item in items:
         product = product_by_id[item["product_id"]]
         product.stock -= item["quantity"]
         session.add(
-            InventoryMovement(product_id=product.id, type="SALE", quantity=item["quantity"])
+            InventoryMovement(
+                product_id=product.id,
+                type="SALE",
+                quantity=item["quantity"],
+            )
         )
 
     session.flush()
     return order
+
 
 
 def product_to_dict(product: Product) -> dict[str, object]:

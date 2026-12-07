@@ -2,13 +2,13 @@ from flask import Blueprint, flash, redirect, render_template, request, session,
 
 from app.core.database import session_scope
 from app.core.services.market_service import create_order, list_orders, list_products
+from app.features.coupon.service import apply_coupon
 
 web_bp = Blueprint("web", __name__)
 
 
 def _cart() -> dict[str, int]:
     return session.setdefault("cart", {})
-
 
 def _cart_items(products):
     cart = _cart()
@@ -19,6 +19,49 @@ def _cart_items(products):
         if product:
             items.append({"product": product, "quantity": quantity})
     return items
+
+def _calculate_totals(items):
+    subtotal = sum(
+        item["product"].price * item["quantity"]
+        for item in items
+    )
+
+    coupon_code = session.get("coupon_code", "")
+    result = apply_coupon(coupon_code, subtotal) if coupon_code else None
+
+    discount = result["discount"] if result and result["valid"] else 0.0
+    total = round(subtotal - discount, 2)
+
+    return {
+        "subtotal": round(subtotal, 2),
+        "discount": discount,
+        "total": total,
+        "coupon_code": coupon_code if discount > 0 else "",
+    }
+
+@web_bp.post("/cart/coupon")
+def apply_cart_coupon():
+    code = request.form.get("code", "").strip()
+
+    with session_scope() as db:
+        products = list_products(db)
+
+    items = _cart_items(products)
+    subtotal = sum(
+        item["product"].price * item["quantity"]
+        for item in items
+    )
+
+    result = apply_coupon(code, subtotal)
+
+    if result["valid"]:
+        session["coupon_code"] = result["code"]
+        flash(result["message"])
+    else:
+        session.pop("coupon_code", None)
+        flash(result["message"])
+
+    return redirect(url_for("web.cart"))
 
 
 @web_bp.get("/")
@@ -42,9 +85,15 @@ def add_to_cart(product_id: int):
 def cart():
     with session_scope() as db:
         products = list_products(db)
+
     items = _cart_items(products)
-    total = sum(item["product"].price * item["quantity"] for item in items)
-    return render_template("cart.html", items=items, total=total)
+    totals = _calculate_totals(items)
+
+    return render_template(
+        "cart.html",
+        items=items,
+        **totals,
+    )
 
 
 @web_bp.post("/cart/update/<int:product_id>")
@@ -71,9 +120,16 @@ def remove_from_cart(product_id: int):
 def checkout():
     with session_scope() as db:
         products = list_products(db)
+
     items = _cart_items(products)
-    total = sum(item["product"].price * item["quantity"] for item in items)
-    return render_template("checkout.html", items=items, total=total)
+    totals = _calculate_totals(items)
+
+    return render_template(
+        "checkout.html",
+        items=items,
+        **totals,
+    )
+
 
 
 @web_bp.post("/checkout")
@@ -81,12 +137,26 @@ def finish_checkout():
     with session_scope() as db:
         products = list_products(db)
         items = _cart_items(products)
+        totals = _calculate_totals(items)
+
         payload = [
-            {"product_id": item["product"].id, "quantity": item["quantity"]} for item in items
+            {
+                "product_id": item["product"].id,
+                "quantity": item["quantity"],
+            }
+            for item in items
         ]
-        create_order(db, payload, request.form.get("customer_name"))
+
+        create_order(
+            db,
+            payload,
+            request.form.get("customer_name"),
+            discount=totals["discount"],
+        )
 
     session["cart"] = {}
+    session.pop("coupon_code", None)
+
     flash("Pedido criado com sucesso.")
     return redirect(url_for("web.orders"))
 

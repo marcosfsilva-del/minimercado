@@ -1,6 +1,12 @@
-<form method="post" action="{{ url_for('coupon.apply') }}" class="coupon-form">
+
+<form method="post" action="{{ url_for('web.apply_cart_coupon') }}" class="coupon-form">
   <label for="coupon-code">Cupom</label>
-  <input id="coupon-code" name="code" type="text" placeholder="Digite seu cupom">
-  <input type="hidden" name="total" value="{{ total }}">
+  <input
+    id="coupon-code"
+    name="code"
+    type="text"
+    placeholder="Digite seu cupom"
+    value="{{ coupon_code }}"
+  >
   <button type="submit">Aplicar</button>
 </form>
