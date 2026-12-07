@@ -1,4 +1,6 @@
-from sqlalchemy import select
+from __future__ import annotations
+
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.models import InventoryMovement, Order, OrderItem, Product
@@ -8,14 +10,39 @@ def list_products(session: Session) -> list[Product]:
     return list(session.scalars(select(Product).order_by(Product.name)))
 
 
+def filter_products_by_price(
+    session: Session,
+    min_price: float | None = None,
+    max_price: float | None = None,
+) -> list[Product]:
+    query = select(Product).order_by(Product.name)
+    if min_price is not None:
+        query = query.where(Product.price >= min_price)
+    if max_price is not None:
+        query = query.where(Product.price <= max_price)
+    return list(session.scalars(query))
+
+
 def list_orders(session: Session) -> list[Order]:
     return list(session.scalars(select(Order).order_by(Order.created_at.desc())))
+
+
+def orders_summary(session: Session) -> dict[str, float | int]:
+    total_orders, total_revenue = session.execute(
+        select(func.count(Order.id), func.coalesce(func.sum(Order.total), 0.0))
+    ).one()
+    average_ticket = round(total_revenue / total_orders, 2) if total_orders else 0.0
+    return {
+        "totalOrders": total_orders,
+        "totalRevenue": round(total_revenue, 2),
+        "averageTicket": average_ticket,
+    }
 
 
 def create_order(
     session: Session,
     items: list[dict[str, int]],
-    customer_name: str | None = None,
+    customer_name: tuple[str, None] = None,
 ) -> Order:
     if not items:
         raise ValueError("Pedido precisa ter pelo menos um item.")
