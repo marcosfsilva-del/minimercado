@@ -105,6 +105,7 @@ jobs:
           exit-code: '1'
 
   release:
+    name: Release
     runs-on: ubuntu-latest
     needs: build
     if: ${{ false }}
@@ -143,6 +144,7 @@ jobs:
         run: docker push ${{secrets.DOCKERHUB_USERNAME_GSLS77}}/minimercado:latest
 
   deploy:
+    name: Deploy
     needs: release
     runs-on: ubuntu-latest
 
