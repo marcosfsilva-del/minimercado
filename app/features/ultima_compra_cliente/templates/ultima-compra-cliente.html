@@ -69,11 +69,16 @@
           <p class="price">{{ last_purchase.total | brl }}</p>
         </div>
       </div>
+
+      <div class="last-purchase-actions">
+        <a class="button-link"
+          href="{{ url_for('ultima_compra_cliente.order_details', order_id=last_purchase.id) }}">
+          Ver detalhes do pedido
+        </a>
+      </div>
     {% endif %}
   </article>
 
-
 </section>
-
 
 {% endblock %}

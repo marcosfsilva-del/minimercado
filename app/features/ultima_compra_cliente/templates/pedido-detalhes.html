@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block content %}
+<link rel="stylesheet"
+  href="{{ url_for('ultima_compra_cliente.static', filename='ultima-compra-cliente.css') }}">
+
+<section class="page-title">
+  <div>
+    {% if order is none %}
+      <h2>Pedido não encontrado</h2>
+    {% else %}
+      <h2>Detalhes do Pedido #{{ order.id }}</h2>
+      <p>Confira os produtos e valores do pedido selecionado.</p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="stack">
+  {% if order is none %}
+    <article class="panel">
+      <p>O pedido solicitado não existe.</p>
+
+    </article>
+
+    <div>
+      <a class="button-link"
+        href="{{ url_for('ultima_compra_cliente.page') }}">
+        Voltar à consulta
+      </a>
+    </div>
+
+  {% else %}
+    <article class="panel">
+        <div class="card-head">
+            <div>
+            <h3>{{ order.customer_name or "Cliente não informado" }}</h3>
+
+            <p class="muted">
+                Data da compra:
+                {{ order.created_at.strftime('%d/%m/%Y') }}
+            </p>
+            </div>
+
+            <div class="last-purchase-total">
+            <p class="muted">Valor total</p>
+            <p class="price">{{ order.total | brl }}</p>
+            </div>
+        </div>
+
+        <div class="last-purchase-items">
+            <h3>Produtos do pedido</h3>
+
+            {% if order.items %}
+                <div class="last-purchase-table-wrapper">
+                    <table class="last-purchase-table">
+                        <thead>
+                        <tr>
+                            <th scope="col">Produto</th>
+                            <th scope="col">Quantidade</th>
+                            <th scope="col">Valor unitário</th>
+                            <th scope="col">Subtotal</th>
+                        </tr>
+                        </thead>
+
+                        <tbody>
+                        {% for item in order.items %}
+                            <tr>
+                            <td>{{ item.product.name }}</td>
+                            <td>{{ item.quantity }}</td>
+                            <td>{{ item.unit_price | brl }}</td>
+                            <td>{{ item.subtotal | brl }}</td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p>Nenhum produto registrado neste pedido.</p>
+
+                {% endif %}
+        </div>
+
+    </article>
+
+    <div>
+        <a class="button-link"
+            href="{{ url_for('ultima_compra_cliente.page', customer=order.customer_name) }}">
+            Voltar à consulta
+        </a>
+    </div>
+
+
+  {% endif %}
+</section>
+{% endblock %}
