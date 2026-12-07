@@ -126,12 +126,21 @@ jobs:
 
       - name: Health check (aguarda o commit novo no ar)
         run: |
+          if [ -z "$APP_URL" ]; then
+            echo "Variable RENDER_APP_URL_VENTOSINCAOS vazia ou inexistente."
+            exit 1
+          fi
+          echo "Consultando $APP_URL/api/health"
           ESPERADO=${GITHUB_SHA::7}
           for tentativa in $(seq 1 36); do
-            RESPOSTA=$(curl --silent --max-time 20 "$APP_URL/api/health" || true)
-            STATUS=$(echo "$RESPOSTA" | jq -r '.status' 2>/dev/null || true)
-            COMMIT=$(echo "$RESPOSTA" | jq -r '.commit' 2>/dev/null || true)
-            echo "Tentativa $tentativa: status=$STATUS commit=$COMMIT (esperado $ESPERADO)"
+            HTTP=$(curl --silent --max-time 20 -o resposta.txt -w '%{http_code}' \
+              "$APP_URL/api/health" || true)
+            STATUS=$(jq -r '.status' resposta.txt 2>/dev/null || true)
+            COMMIT=$(jq -r '.commit' resposta.txt 2>/dev/null || true)
+            echo "Tentativa $tentativa: HTTP=$HTTP status=$STATUS commit=$COMMIT (esperado $ESPERADO)"
+            if [ -z "$STATUS" ]; then
+              echo "  resposta: $(head -c 150 resposta.txt 2>/dev/null)"
+            fi
             if [ "$STATUS" = "ok" ] && [ "$COMMIT" = "$ESPERADO" ]; then
               echo "Versão $ESPERADO publicada e respondendo em $APP_URL"
               exit 0
