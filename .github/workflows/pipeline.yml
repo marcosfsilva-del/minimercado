@@ -68,12 +68,15 @@ jobs:
     runs-on: ubuntu-latest
     needs: build
 
+    env:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME_RADUZINHO914 }}
+
     steps:
       - name: Baixar código
         uses: actions/checkout@v4
 
       - name: Gerar imagem Docker
-        run: docker build -t minimercado:1.0 .
+        run: docker build --platform linux/amd64 -t minimercado:1.0 .
 
       - name: Verificar Vulnerabilidades com Trivy
         uses: aquasecurity/trivy-action@master
@@ -90,8 +93,60 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME_RADUZINHO914 }}
           password: ${{ secrets.DOCKERHUB_TOKEN_RADUZINHO914 }}
 
-      - name: Rotular imagem
-        run: docker tag minimercado:1.0 ${{ secrets.DOCKERHUB_USERNAME_RADUZINHO914 }}/devops-market:1.0
+      - name: Rotular imagem 1.0
+        run: |
+          docker tag minimercado:1.0 \
+            $DOCKERHUB_USERNAME/devops-market:1.0
 
-      - name: Publicar no Docker Hub
-        run: docker push ${{ secrets.DOCKERHUB_USERNAME_RADUZINHO914 }}/devops-market:1.0
+      - name: Publicar imagem 1.0
+        run: |
+          docker push \
+            $DOCKERHUB_USERNAME/devops-market:1.0
+
+      - name: Rotular imagem latest
+        run: |
+          docker tag minimercado:1.0 \
+            $DOCKERHUB_USERNAME/devops-market:latest
+
+      - name: Publicar imagem latest
+        run: |
+          docker push \
+            $DOCKERHUB_USERNAME/devops-market:latest
+
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+    needs: release
+
+    steps:
+      - name: Acionar Deploy Hook do Render
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          test -n "$RENDER_DEPLOY_HOOK_URL"
+
+          curl --fail --silent --show-error \
+            --request POST \
+            "$RENDER_DEPLOY_HOOK_URL"
+
+      - name: Health check do Minimercado
+        env:
+          RENDER_APP_URL: ${{ vars.RENDER_APP_URL }}
+        run: |
+          test -n "$RENDER_APP_URL"
+
+          for tentativa in $(seq 1 24); do
+
+            resposta=$(curl --fail --silent \
+              "$RENDER_APP_URL/api/health" || true)
+
+            if echo "$resposta" | grep -Eq '"status"[[:space:]]*:[[:space:]]*"ok"'; then
+              echo "Aplicação respondeu: OK"
+              exit 0
+            fi
+
+            sleep 10
+          done
+
+          echo "Falha no health check"
+          exit 1
