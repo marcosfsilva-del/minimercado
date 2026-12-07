@@ -1,4 +1,4 @@
-FROM python:3.12-slim AS builder
+FROM python:3.14-slim AS builder
 
 WORKDIR /app
 COPY requirements-dev.txt requirements.txt ./
@@ -7,7 +7,11 @@ RUN python -m pip install --upgrade pip && python -m pip install --prefix=/insta
 COPY . .
 RUN python -m compileall -q app scripts tasks.py
 
-FROM python:3.12-slim
+FROM python:3.14-slim
+
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 ENV PORT=3000
