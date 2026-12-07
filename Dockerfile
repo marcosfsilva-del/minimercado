@@ -9,8 +9,11 @@ RUN python -m compileall -q app scripts tasks.py
 
 FROM python:3.12-slim
 
+ARG COMMIT_SHA=local
+
 WORKDIR /app
 ENV PORT=3000
+ENV COMMIT_SHA=$COMMIT_SHA
 ENV DATABASE_URL=sqlite:///data/devops_market.db
 
 COPY --from=builder /install /usr/local
