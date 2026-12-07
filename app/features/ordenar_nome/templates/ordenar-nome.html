@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page-title">
+  <div>
+    <h2>Catálogo ordenado por nome</h2>
+    <p>Ordem atual: <strong>{{ "A → Z" if ordem == "asc" else "Z → A" }}</strong></p>
+  </div>
+  <div class="toolbar">
+    <a class="button-link" href="{{ url_for('ordenar_nome.page', ordem='asc') }}">A → Z</a>
+    <a class="button-link" href="{{ url_for('ordenar_nome.page', ordem='desc') }}">Z → A</a>
+    <a class="button-link" href="{{ url_for('web.catalog') }}">Voltar ao catálogo</a>
+  </div>
+</section>
+
+<section class="product-grid">
+  {% for product in products %}
+    <article class="card">
+      <h3>{{ product.name }}</h3>
+      <p>{{ product.description }}</p>
+      <p class="price">{{ product.price|brl }}</p>
+      <form method="post" action="{{ url_for('web.add_to_cart', product_id=product.id) }}">
+        <button type="submit" {% if product.stock <= 0 %}disabled{% endif %}>Adicionar ao carrinho</button>
+      </form>
+    </article>
+  {% endfor %}
+</section>
+{% endblock %}
